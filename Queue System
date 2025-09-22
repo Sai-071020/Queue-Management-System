@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Virtual Queue Manager</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(270deg, #FC1577, #EB3402, #00249E, #020404);
+      background-size: 800% 800%;
+      animation: gradientBG 15s ease infinite;
+      color: white;
+      text-align: center;
+      padding: 20px;
+    }
+    @keyframes gradientBG {
+      0% {background-position: 0% 50%;}
+      50% {background-position: 100% 50%;}
+      100% {background-position: 0% 50%;}
+    }
+    .section {
+      display: none;
+      max-width: 400px;
+      margin: auto;
+      animation: fadeIn 0.6s ease;
+    }
+    .active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from {opacity: 0; transform: translateY(20px);}
+      to {opacity: 1; transform: translateY(0);}
+    }
+    input, select, button {
+      display: block;
+      margin: 10px auto;
+      padding: 10px;
+      width: 80%;
+      border-radius: 25px;
+      border: none;
+      font-size: 16px;
+    }
+    button {
+      background-color: white;
+      color: #00249E;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+    button:hover {
+      transform: scale(1.05);
+    }
+    .card {
+      background-color: white;
+      color: #00249E;
+      padding: 20px;
+      margin: 10px;
+      border-radius: 25px;
+      font-size: 20px;
+      cursor: pointer;
+      transition: transform 0.3s ease, background 0.3s;
+    }
+    .card:hover {
+      transform: scale(1.05);
+      background-color: #f2f2f2;
+    }
+    .status-box {
+      background-color: rgba(255,255,255,0.2);
+      padding: 15px;
+      border-radius: 25px;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Login Section -->
+  <div id="login" class="section active">
+    <h2 id="loginTitle">Login</h2>
+    <input type="email" id="email" placeholder="Email ID" required />
+    <input type="password" id="password" placeholder="Password" required />
+    <button onclick="showLanguage()" id="loginBtn">Login</button>
+  </div>
+
+  <!-- Language Selection -->
+  <div id="language" class="section">
+    <h2 id="langTitle">Select Language</h2>
+    <button onclick="setLanguage('English')">English</button>
+    <button onclick="setLanguage('Tamil')">தமிழ்</button>
+    <button onclick="setLanguage('Hindi')">हिंदी</button>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="dashboard" class="section">
+    <h2 id="welcomeText">Welcome</h2>
+    <div class="card" onclick="showSection('hospital')" id="hospitalCard">🏥 Hospital</div>
+    <div class="card" onclick="showSection('bank')" id="bankCard">🏦 Bank</div>
+    <div class="card" onclick="showSection('status')" id="queueCard">🔢 Queue Status</div>
+    <div class="card" onclick="showSection('language')" id="langChangeCard">🌐back</div>
+  </div>
+
+  <!-- Hospital Section -->
+  <div id="hospital" class="section">
+    <h2 id="hospitalTitle">Choose Hospital</h2>
+    <select id="hospitalName">
+      <option>Sai Hospital</option>
+      <option>Sai Clinic</option>
+      <option>Appollo Hospital</option>
+      <option>MIOT Hospital</option>
+      <option>SRM Hospital</option>
+      <option>Hindu mission Hospital</option>
+      <option>Dr.Mehta's Hospital</option>
+      <option>GEM Hospital</option>
+      <option>Vinit Hospital</option>
+      <option>Annai Hospital</option>
+    </select>
+    <h2 id="hospitalDeptTitle">Hospital Departments</h2>
+    <select id="hospitalDept">
+      <option>OPD</option>
+      <option>Lab</option>
+      <option>Pharmacy</option>
+    </select>
+    <button onclick="generateToken('hospital')" id="hospitalTokenBtn">Take Token</button>
+    <div class="status-box" id="hospitalStatus"></div>
+    <button onclick="showSection('dashboard')" id="backBtn1">⬅ Back</button>
+  </div>
+
+  <!-- Bank Section -->
+  <div id="bank" class="section">
+    <h2 id="bankBranchTitle">Select Bank</h2>
+    <select id="bankBranch">
+      <option>MK Bank</option>
+      <option>SAI Bank</option>
+      <option> STEM Bank</option>
+      <option>Chennai SIB Bank</option>
+      <option>Indian Bank</option>
+      <option>Indian Overseas Bank</option>
+    </select>
+    <h2 id="bankServiceTitle">Select Service</h2>
+    <select id="bankService">
+      <option>Cash Deposit</option>
+      <option>Withdrawal</option>
+      <option>Customer Service</option>
+    </select>
+    <button onclick="generateToken('bank')" id="bankTokenBtn">Take Token</button>
+    <div class="status-box" id="bankStatus"></div>
+    <button onclick="showSection('dashboard')" id="backBtn2">⬅ Back</button>
+  </div>
+
+  <!-- Queue Status -->
+  <div id="status" class="section">
+    <h2 id="queueTitle">Your Queue Status</h2>
+    <div class="status-box">
+      <div id="userToken">Your Token: -</div>
+      <div id="currentToken">Current Serving: -</div>
+      <div id="waitTime">Estimated Wait: -</div>
+    </div>
+    <button onclick="showSection('dashboard')" id="backBtn3">⬅ Back</button>
+  </div>
+
+  <script>
+    let tokenCounter = 1;
+    let currentToken = 1;
+    let userToken = null;
+
+    // Telegram details
+    const botToken = "7811768904:AAFFQpDvyvvi7z5-g_lrSQpE-JDh3BaW078"; // your bot token
+    const chatId = "7691046043"; // your chat ID
+
+    function sendTelegramMessage(text) {
+      const url = `https://api.telegram.org/bot${botToken}/sendMessage?chat_id=${chatId}&text=${encodeURIComponent(text)}`;
+      fetch(url)
+        .then(response => response.json())
+        .then(data => console.log("Message sent:", data))
+        .catch(error => console.error("Error sending message:", error));
+    }
+
+    // Language data
+    const translations = {
+      English: {
+        loginTitle: "Login",
+        loginBtn: "Login",
+        langTitle: "Select Language",
+        welcomeText: "Welcome",
+        hospitalCard: "🏥 Hospital",
+        bankCard: "🏦 Bank",
+        queueCard: "🔢 Queue Status",
+        langChangeCard: "🌐 Change Language",
+        hospitalTitle: "Choose Hospital",
+        hospitalDeptTitle: "Hospital Departments",
+        hospitalTokenBtn: "Take Token",
+        bankBranchTitle: "Select Bank",
+        bankServiceTitle: "Select Service",
+        bankTokenBtn: "Take Token",
+        queueTitle: "Your Queue Status",
+        back: "⬅ Back"
+      },
+      Tamil: {
+        loginTitle: "உள்நுழைவு",
+        loginBtn: "உள்நுழைய",
+        langTitle: "மொழியை தேர்ந்தெடு",
+        welcomeText: "வரவேற்பு",
+        hospitalCard: "🏥 மருத்துவமனை",
+        bankCard: "🏦 வங்கி",
+        queueCard: "🔢 வரிசை நிலை",
+        langChangeCard: "🌐 மொழி மாற்று",
+        hospitalTitle: "மருத்துவமனை தேர்வு செய்க",
+        hospitalDeptTitle: "மருத்துவ பிரிவுகள்",
+        hospitalTokenBtn: "டோக்கன் எடு",
+        bankBranchTitle: "வங்கியை தேர்ந்தெடு",
+        bankServiceTitle: "சேவையை தேர்ந்தெடு",
+        bankTokenBtn: "டோக்கன் எடு",
+        queueTitle: "உங்கள் வரிசை நிலை",
+        back: "⬅ பின்"
+      },
+      Hindi: {
+        loginTitle: "लॉगिन",
+        loginBtn: "लॉगिन करें",
+        langTitle: "भाषा चुनें",
+        welcomeText: "स्वागत है",
+        hospitalCard: "🏥 अस्पताल",
+        bankCard: "🏦 बैंक",
+        queueCard: "🔢 कतार स्थिति",
+        langChangeCard: "🌐 भाषा बदलें",
+        hospitalTitle: "अस्पताल चुनें",
+        hospitalDeptTitle: "अस्पताल विभाग",
+        hospitalTokenBtn: "टोकन लें",
+        bankBranchTitle: "बैंक चुनें",
+        bankServiceTitle: "सेवा चुनें",
+        bankTokenBtn: "टोकन लें",
+        queueTitle: "आपकी कतार स्थिति",
+        back: "⬅ वापस"
+      }
+    };
+
+    function showLanguage() {
+      document.getElementById("login").classList.remove("active");
+      document.getElementById("language").classList.add("active");
+    }
+
+    function setLanguage(lang) {
+      localStorage.setItem("language", lang);
+      applyTranslations(lang);
+      document.getElementById("language").classList.remove("active");
+      document.getElementById("dashboard").classList.add("active");
+    }
+
+    function applyTranslations(lang) {
+      const dict = translations[lang];
+      for (let key in dict) {
+        if (document.getElementById(key)) {
+          document.getElementById(key).innerText = dict[key];
+        }
+      }
+      document.querySelectorAll("#backBtn1, #backBtn2, #backBtn3")
+        .forEach(btn => btn.innerText = dict.back);
+    }
+
+    function showSection(id) {
+      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      if (id === "status") updateStatus();
+    }
+
+    function generateToken(type) {
+      userToken = tokenCounter++;
+      localStorage.setItem("userToken", userToken);
+      const statusDiv = document.getElementById(`${type}Status`);
+      statusDiv.innerHTML = `
+        Your Token: ${userToken}<br>
+        Current Serving: ${currentToken}
+      `;
+
+      // Telegram notification
+      let serviceDetails = "";
+      if (type === "hospital") {
+        const hospital = document.getElementById("hospitalName").value;
+        const dept = document.getElementById("hospitalDept").value;
+        serviceDetails = `Hospital: ${hospital}\nDepartment: ${dept}`;
+      } else if (type === "bank") {
+        const branch = document.getElementById("bankBranch").value;
+        const service = document.getElementById("bankService").value;
+        serviceDetails = `Bank: ${branch}\nService: ${service}`;
+      }
+      const message = `✅ Token Booked!\nToken No: ${userToken}\n${serviceDetails}\nTime: ${new Date().toLocaleString()}`;
+      sendTelegramMessage(message);
+    }
+
+    function updateStatus() {
+      const token = localStorage.getItem("userToken");
+      document.getElementById("userToken").innerText = `Your Token: ${token || '-'}`;
+      document.getElementById("currentToken").innerText = `Current Serving: ${currentToken}`;
+      document.getElementById("waitTime").innerText = `Estimated Wait: ${Math.max(0, token - currentToken) * 2} mins`;
+    }
+
+    setInterval(() => {
+      currentToken++;
+      const statusVisible = document.getElementById("status").classList.contains("active");
+      if (statusVisible) updateStatus();
+    }, 5000);
+  </script>
+</body>
+</html>
